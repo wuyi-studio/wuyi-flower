@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>WUYI Flower 🌸 門市花束預訂・急單詢價</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Flatpickr 日曆 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+  <!-- 載入設定檔 -->
+  <script src="./config.js"></script>
+  <style>
+    /* 設定正體中文（繁體中文）與英文字體優先順序 */
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Heiti TC", "Microsoft JhengHei", "Noto Sans TC", sans-serif;
+    }
+    /* 防止 iPhone 點擊輸入框時自動放大 (Zoom In) */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    .flatpickr-day.selected { background: #574b90 !important; border-color: #574b90 !important; }
+    .flatpickr-day.today { border-color: #574b90 !important; }
+    /* 步驟切換動畫 */
+    .step-section { display: none; }
+    .step-section.active { display: block; animation: fadeIn 0.22s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    /* 色系圓點按鈕樣式 */
+    .color-chip.active {
+      box-shadow: 0 0 0 2px #fff, 0 0 0 4px #574b90;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body class="bg-[#F4EFEA] text-stone-800 p-2 sm:p-4 min-h-screen flex justify-center items-start font-sans">
+  
+  <div class="max-w-lg w-full space-y-2.5 my-1 sm:my-3">
+    
+    <!-- 頂部橫幅圖片 -->
+    <div class="rounded-2xl overflow-hidden shadow-sm border border-stone-200 bg-white">
+      <img src="./header.jpg" alt="WUYI Flower 門市花束預訂" class="w-full h-32 sm:h-44 object-cover" />
+    </div>
+
+    <!-- 主表單容器 -->
+    <div class="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
+      <!-- 梧藝花藝雅緻品牌頂條 -->
+      <div class="h-2.5 bg-gradient-to-r from-[#574b90] via-[#8854d0] to-[#ff6b81]"></div>
+
+      <div class="p-4 sm:p-5">
+        <!-- 表頭標題 -->
+        <div class="mb-3 pb-3 border-b border-stone-200">
+          <div class="flex items-center justify-between">
+            <h1 class="text-lg sm:text-xl font-bold text-stone-800 flex items-center gap-1.5">
+              <span>🌸</span>
+              <span>WUYI Flower 門市花束預訂</span>
+            </h1>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-purple-100 text-[#574b90] font-bold">專屬花禮</span>
+          </div>
+          <p class="text-xs text-stone-600 mt-1">
+            🌟 訂購前請先加入官方＠LINE：<a id="lineOaLink" href="#" target="_blank" rel="noopener noreferrer" class="text-[#574b90] font-bold underline"></a>（送出後由專人為您確認與報價）
+          </p>
+
+          <!-- 3 步驟進度條 -->
+          <div id="stepIndicator" class="mt-3 pt-2.5 border-t border-stone-100 grid grid-cols-3 gap-1.5 text-center">
+            <div id="ind-1" class="py-1.5 px-1 rounded-lg bg-[#574b90] text-white text-[11px] font-bold transition shadow-sm">
+              1. 勾選花束款式
+            </div>
+            <div id="ind-2" class="py-1.5 px-1 rounded-lg bg-stone-100 text-stone-500 text-[11px] font-semibold transition">
+              2. 客製規格與色系
+            </div>
+            <div id="ind-3" class="py-1.5 px-1 rounded-lg bg-stone-100 text-stone-500 text-[11px] font-semibold transition">
+              3. 加購與領取確認
+            </div>
+          </div>
+        </div>
+
+        <!-- 送出成功後的覆蓋畫面（預設隱藏） -->
+        <div id="successOverlay" class="hidden text-center py-6 space-y-3">
+          <div class="text-4xl animate-bounce">💐</div>
+          <h2 class="text-lg font-bold text-stone-800">花束預訂需求單已準備好！</h2>
+          <p class="text-xs text-stone-600">正在為您開啟 LINE 對話框，傳送後將由<strong>花藝客服專人為您報價與確認檔期</strong>...</p>
+          <div class="pt-1 space-y-2">
+            <a id="lineManualBtn" href="#" target="_blank" rel="noopener noreferrer" class="inline-block w-full bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl shadow transition duration-200 text-sm">
+              👉 點此開啟 LINE 傳送需求單（由專人報價）
+            </a>
+            <button type="button" id="copyOrderBtn" class="w-full bg-stone-100 hover:bg-stone-200 text-stone-700 font-semibold py-2.5 rounded-xl border border-stone-300 transition duration-200 text-xs">
+              📋 若未自動帶入文字，點此複製明細貼上至 LINE
+            </button>
+            <button type="button" onclick="resetToForm()" class="w-full text-stone-400 hover:text-stone-600 text-[11px] pt-1 underline">
+              ⬅ 返回修改花束內容
+            </button>
+          </div>
+          <p class="text-[11px] text-amber-800 font-medium">✨ 進入聊天室後請務必按下「傳送」，花藝師收到後將立即為您報價與安排花材！</p>
+        </div>
+
+        <!-- 多頁式表單本體 -->
+        <form id="flowerOrderForm" novalidate>
+
+          <!-- ==================== 第 1 頁：勾選花束款式照片 ==================== -->
+          <div id="step-1" class="step-section active space-y-3">
+            
+            <div class="p-2.5 bg-[#FAF8F5] rounded-xl border border-stone-200 text-xs text-stone-700 space-y-1">
+              <div class="font-bold text-[#574b90] flex items-center gap-1">
+                <span>📌 第一步：請勾選您喜歡的花束參考款式（可點圖放大）</span>
+              </div>
+              <div class="text-[11px] text-stone-500">
+                點擊卡片即可勾選。鮮花由花藝師挑選當季花材新鮮手作；標註 <span class="bg-amber-100 text-amber-800 font-bold px-1 rounded">⚡️ 當日可取</span> 之款式支援當天購買自取！
+              </div>
+            </div>
+
+            <!-- 分類過濾標籤列 -->
+            <div class="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs no-scrollbar">
+              <button type="button" onclick="filterCategory('all')" id="tab-all" class="cat-tab px-3 py-1.5 rounded-full bg-[#574b90] text-white font-bold shrink-0 transition">
+                全部款式 (15)
+              </button>
+              <button type="button" onclick="filterCategory('delicate')" id="tab-delicate" class="cat-tab px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 font-semibold shrink-0 transition">
+                精緻包裝 (4)
+              </button>
+              <button type="button" onclick="filterCategory('clear')" id="tab-clear" class="cat-tab px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 font-semibold shrink-0 transition">
+                韓系透包 (5)
+              </button>
+              <button type="button" onclick="filterCategory('cone')" id="tab-cone" class="cat-tab px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 font-semibold shrink-0 transition">
+                造型甜筒 (3)
+              </button>
+              <button type="button" onclick="filterCategory('stripe')" id="tab-stripe" class="cat-tab px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 font-semibold shrink-0 transition">
+                特色條紋 (3)
+              </button>
+            </div>
+
+            <!-- 照片選擇網格（由 config.js 動態生成） -->
+            <div id="photoGrid" class="grid grid-cols-2 gap-2.5"></div>
+
+            <p id="step1Error" class="hidden text-xs text-red-600 font-bold text-center bg-red-50 p-2 rounded-lg border border-red-200">
+              ⚠️ 請至少勾選一款您喜歡的花束參考照片！
+            </p>
+
+            <div class="pt-1">
+              <button type="button" onclick="goToStep(2)" class="w-full bg-[#574b90] hover:bg-[#463b75] text-white font-bold py-3 rounded-xl shadow transition duration-200 text-sm flex items-center justify-center gap-1.5">
+                <span>下一步：客製規格與色系</span>
+                <span>➔</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ==================== 第 2 頁：客製化選項（規格/預算/色系/襯紙/包裝） ==================== -->
+          <div id="step-2" class="step-section space-y-3.5">
+
+            <!-- 已選款式預覽列 -->
+            <div class="p-2.5 bg-[#FAF8F5] rounded-xl border border-stone-200">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-[#574b90]">✅ 您勾選的花束參考：</span>
+                <button type="button" onclick="goToStep(1)" class="text-[11px] text-stone-500 underline hover:text-stone-800">重新勾選照片</button>
+              </div>
+              <div id="selectedPreviewList" class="flex flex-wrap gap-2"></div>
+              <p id="multiFlowerNote" class="hidden text-[11px] text-amber-800 bg-amber-50 p-2 rounded-lg border border-amber-200 mt-2"></p>
+            </div>
+
+            <!-- 1. 花束規格與預算金額 -->
+            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2.5">
+              <div class="flex items-center justify-between text-xs font-bold text-stone-800">
+                <div class="flex items-center gap-1.5">
+                  <span>💰</span>
+                  <span>花束規格與預算選擇</span>
+                </div>
+                <span id="priceBadgePreview" class="text-[11px] px-2 py-0.5 rounded-full bg-purple-100 text-[#574b90] font-bold"></span>
+              </div>
+              
+              <div id="specControlContainer" class="space-y-2">
+                <!-- 動態注入規格或預算按鈕 -->
+              </div>
+
+              <!-- 款式 10. 11. 12 專用：加購 $50 硬紙款 -->
+              <div id="coneHardRow" class="hidden p-2.5 bg-purple-50 rounded-lg border border-purple-200">
+                <label class="flex items-center justify-between cursor-pointer text-xs font-semibold text-[#574b90]">
+                  <span class="flex items-center gap-1.5">
+                    <input type="checkbox" id="cbConeHard" class="rounded text-[#574b90] w-4 h-4" onchange="updateEstimatedPrice()" />
+                    <span>🍦 款式 10/11/12 專用：加購 $50 硬紙款 (+50元)</span>
+                  </span>
+                  <span class="text-[11px] bg-[#574b90] text-white px-1.5 py-0.5 rounded">+50 元</span>
+                </label>
+                <div class="text-[10px] text-stone-500 mt-1 pl-5">加厚硬紙材質，手持立體感更挺拔！</div>
+              </div>
+
+              <p class="text-[10px] text-stone-500 leading-relaxed">
+                💡 說明：鮮花價格按當季最新鮮花材搭配，每束皆由花藝師為您量身配置手作，無法指定特殊品種。
+              </p>
+            </div>
+
+            <!-- 2. 花材主色系選擇（與櫃檯結帳系統相同） -->
+            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold text-stone-800">
+                  🎨 花材主色系（可複選，或選由花藝師搭配）
+                </label>
+                <span class="text-[10px] text-green-700 bg-green-50 px-1.5 py-0.5 rounded border border-green-200 font-semibold">免費</span>
+              </div>
+              <p class="text-[10px] text-stone-500">
+                可點選您期望的主色調（如：粉+白、藍+白），花藝師將以相應色系的當季花材為您搭配。
+              </p>
+              
+              <div id="flowerColorGrid" class="grid grid-cols-5 gap-1.5 text-xs pt-1"></div>
+            </div>
+
+            <!-- 3. 襯紙選項（甜筒/條紋不適用） -->
+            <div id="tissueSection" class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold text-stone-800">
+                  📜 內襯紙選項
+                </label>
+                <span class="text-[10px] text-rose-700 bg-rose-50 px-1.5 py-0.5 rounded border border-rose-200 font-semibold">+100 元</span>
+              </div>
+              <p class="text-[10px] text-stone-500" id="tissueTip">
+                為透包或精緻花束增加層次感。可選純色襯紙或韓系立體網格襯紙。
+              </p>
+
+              <!-- 襯紙類別單選 -->
+              <div id="tissueOptionsList" class="grid grid-cols-3 gap-2 text-xs"></div>
+
+              <!-- 襯紙詳細色系備註 -->
+              <div id="tissueDetailBox" class="hidden mt-2 p-2 bg-white rounded-lg border border-stone-200">
+                <label class="block text-[11px] font-semibold text-stone-700 mb-1">
+                  襯紙顏色備註（選填，如：粉色、天藍色、粉色網格）：
+                </label>
+                <input type="text" id="tissueColorDetail" placeholder="例如：粉色（若無指定由花藝師搭配）" class="w-full border border-stone-300 rounded-lg p-1.5 bg-white outline-none focus:border-[#574b90] text-xs" />
+              </div>
+            </div>
+
+            <!-- 4. 外包裝紙色系（免費） -->
+            <div id="wrapSection" class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold text-stone-800">
+                  🎀 外包裝紙色系
+                </label>
+                <span class="text-[10px] text-green-700 bg-green-50 px-1.5 py-0.5 rounded border border-green-200 font-semibold">免費</span>
+              </div>
+              <p class="text-[10px] text-stone-500" id="wrapTip">
+                外層包裝紙顏色，若無需指定請選擇「無指定（由花藝師搭配）」。
+              </p>
+              
+              <div id="wrapColorGrid" class="grid grid-cols-5 gap-1.5 text-xs pt-1"></div>
+            </div>
+
+            <!-- 5. 忌用花材與特殊需求備註（依要求不設免費代寫小卡） -->
+            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+              <div class="text-xs font-bold text-stone-800 flex items-center gap-1.5">
+                <span>📝</span>
+                <span>客製化需求備註</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-amber-900 mb-1">
+                  ⚠️ 忌用花材或特殊需求備註（選填，如對百合花粉過敏、不想要黃花）：
+                </label>
+                <input type="text" id="flowerNote" placeholder="例如：對百合花粉過敏、想避開黃花（無特殊需求免填）" class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-[#574b90] text-xs" />
+                <p class="text-[10px] text-stone-500 mt-1">💡 花束會附贈小卡片，現場可以自行書寫喔</p>
+              </div>
+            </div>
+
+            <!-- 上一步 / 下一步按鈕 -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button type="button" onclick="goToStep(1)" class="col-span-1 bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold py-3 rounded-xl transition duration-200 text-xs">
+                ⬅ 上一步
+              </button>
+              <button type="button" onclick="goToStep(3)" class="col-span-2 bg-[#574b90] hover:bg-[#463b75] text-white font-bold py-3 rounded-xl shadow transition duration-200 text-sm flex items-center justify-center gap-1">
+                <span>下一步：加購與領取事項</span>
+                <span>➔</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ==================== 第 3 頁：加購商品、注意事項與領取事項 ==================== -->
+          <div id="step-3" class="step-section space-y-3.5">
+
+            <!-- 1. 需加購商品（依要求僅保留：花束專屬提袋 $40） -->
+            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="block text-xs font-bold text-stone-800">🛍️ 需加購商品</label>
+                <span class="text-[10px] text-stone-500">條紋款已內含專屬提袋</span>
+              </div>
+              
+              <div id="stripeBagNotice" class="hidden p-2 bg-green-50 rounded-lg border border-green-200 text-xs text-green-800 font-medium flex items-center gap-1.5">
+                <span>✨</span>
+                <span>您勾選的「特色條紋花束」已內含專屬透明提袋，無需重複加購提袋！</span>
+              </div>
+
+              <div id="addonsContainer" class="space-y-2 text-xs text-stone-700 bg-white p-3 rounded-xl border border-stone-200">
+                <label id="bagAddonLabel" class="flex items-center justify-between cursor-pointer p-1.5 rounded-lg border border-stone-200 hover:border-[#574b90] transition">
+                  <span class="flex items-center gap-2">
+                    <input type="checkbox" id="addonBagCheckbox" name="addons" value="花束專屬提袋 $40/個" data-price="40" class="rounded text-[#574b90] w-4 h-4" onchange="onBagAddonChange()" />
+                    <span class="font-bold text-stone-800">🛍️ 花束專屬提袋 $40/個</span>
+                  </span>
+                  <span class="text-[11px] font-bold text-[#574b90] bg-purple-50 px-2 py-0.5 rounded">+40 元</span>
+                </label>
+                <div class="text-[10px] text-stone-400 pl-6">高透亮加厚手提袋，送禮好拿好拍照。</div>
+
+                <label class="flex items-center gap-2 pt-1 border-t border-stone-100 cursor-pointer text-stone-600 font-semibold">
+                  <input type="checkbox" id="noAddonCheckbox" class="rounded text-[#574b90] w-4 h-4" onchange="onNoAddonChange()" />
+                  <span>無須加購提袋</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- 2. 取貨日期、時段與訂購人資料 -->
+            <div class="p-3 bg-stone-50 rounded-xl border border-stone-200 space-y-2.5">
+              <div class="text-xs font-bold text-stone-800 flex items-center gap-1">
+                <span>📅</span>
+                <span>領取時間與訂購人資料</span>
+              </div>
+              
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold mb-0.5 text-stone-700">取貨日期 <span class="text-red-500">*</span></label>
+                  <div id="pickupNoticeTip" class="text-[10px] font-medium mb-1 leading-tight"></div>
+                  <input type="text" id="date" placeholder="點擊選擇日期" required readonly class="w-full border border-stone-300 rounded-lg p-2 bg-white cursor-pointer outline-none focus:border-[#574b90] text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-0.5 text-stone-700">自取時段 <span class="text-red-500">*</span></label>
+                  <div class="text-[10px] text-stone-400 mb-1 leading-tight">固定門市時段</div>
+                  <select id="time" required class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-[#574b90] text-xs">
+                    <option value="">選擇時段</option>
+                  </select>
+                </div>
+              </div>
+
+              <!-- 當日急單提醒輔助條 -->
+              <div id="sameDayHelpBanner" class="hidden p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 leading-relaxed">
+                💡 <strong>想在今天（當日）取貨嗎？</strong><br>
+                目前您勾選的款式最快為明日取貨；若需「當日緊急自取」，請返回步驟 1 勾選【透明包裝花束（款式 5～9）】即可預訂當日！
+              </div>
+
+              <div>
+                <label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人 LINE 名稱 <span class="text-red-500">*</span></label>
+                <input type="text" id="lineName" required placeholder="請填寫您 LINE 的顯示暱稱（方便客服核對與確認）" class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-[#574b90] text-xs" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人姓名 <span class="text-red-500">*</span></label>
+                  <input type="text" id="name" required placeholder="王小明" class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-[#574b90] text-xs" />
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold mb-0.5 text-stone-700">訂購人電話 <span class="text-red-500">*</span></label>
+                  <input type="tel" id="phone" required placeholder="0912345678" class="w-full border border-stone-300 rounded-lg p-2 bg-white outline-none focus:border-[#574b90] text-xs" />
+                </div>
+              </div>
+            </div>
+
+            <!-- 預估合計金額欄位（參考用） -->
+            <div class="p-3 bg-purple-50 rounded-xl border border-purple-200 flex items-center justify-between">
+              <div>
+                <div class="text-xs font-bold text-[#574b90]">💰 預估合計金額</div>
+                <div class="text-[10px] text-stone-500">含花束規格、襯紙、硬紙與加購提袋</div>
+              </div>
+              <div class="text-right">
+                <span class="text-base sm:text-lg font-black text-[#574b90]" id="estimatedTotalDisplay">$0</span>
+                <span class="text-[10px] text-stone-500 block">（實際由客服專人報價確認）</span>
+              </div>
+            </div>
+
+            <!-- 3. 注意事項與領取事項（打勾確認） -->
+            <div class="p-3 bg-amber-50/90 rounded-xl border border-amber-200 space-y-2">
+              <div class="text-xs font-bold text-amber-900">⚠️ 注意事項與領取事項（請詳閱並打勾確認）</div>
+              <ul class="text-[11px] text-stone-700 space-y-1 pl-1 leading-relaxed">
+                <li>🔹 <strong>自取門市地址：</strong><span id="txtPickupAddress"></span></li>
+                <li>🔹 <strong>自取門市時段：</strong><span id="txtPickupTimeRange"></span>（週一固定公休）</li>
+                <li>🔹 <strong>取貨規則：</strong>一般花束最快明日可取；<span class="text-purple-800 font-bold">透明包裝花束（款式 5～9）當日可購買自取</span>。</li>
+                <li>🔹 <strong>領取方式：</strong>只有門店自取，無配送服務（鮮花嬌嫩建議開車或搭車自取🚗）。</li>
+                <li>🔹 <strong>花藝說明：</strong>鮮花皆由花藝師依當季進貨花材手作搭配，每束皆為手作專屬獨一無二。</li>
+                <li class="text-rose-700 font-bold">🔺 急單預訂後「無法」取消或改期，送出表單後將由 LINE 專人為您報價與確認現貨檔期！</li>
+              </ul>
+
+              <div class="pt-1.5 space-y-2 border-t border-amber-200/80">
+                <label class="flex items-start gap-2 cursor-pointer text-xs text-stone-800 font-semibold bg-white p-2.5 rounded-lg border border-amber-300">
+                  <input type="checkbox" id="pickupConfirm" required class="mt-0.5 rounded text-[#574b90] w-4 h-4 shrink-0" />
+                  <span>我已了解【領取事項】：僅限門市自取（無配送服務，建議開車取貨） <span class="text-red-500">*</span></span>
+                </label>
+
+                <label class="flex items-start gap-2 cursor-pointer text-xs text-rose-900 font-semibold bg-rose-50 p-2.5 rounded-lg border border-rose-200">
+                  <input type="checkbox" id="noticeConfirm" required class="mt-0.5 rounded text-rose-600 w-4 h-4 shrink-0" />
+                  <span>我已了解【注意事項】：花材依當季搭配，急單預訂後無法取消或改期，送出後由專人報價確認 <span class="text-red-500">*</span></span>
+                </label>
+              </div>
+            </div>
+
+            <p id="step3Error" class="hidden text-xs text-red-600 font-bold text-center bg-red-50 p-2 rounded-lg border border-red-200"></p>
+
+            <!-- 上一步 / 送出按鈕 -->
+            <div class="grid grid-cols-3 gap-2 pt-1">
+              <button type="button" onclick="goToStep(2)" class="col-span-1 bg-stone-200 hover:bg-stone-300 text-stone-700 font-bold py-3.5 rounded-xl transition duration-200 text-xs">
+                ⬅ 上一步
+              </button>
+              <button type="submit" id="submitBtn" class="col-span-2 bg-[#06C755] hover:bg-[#05b34c] text-white font-bold py-3.5 rounded-xl shadow transition duration-200 flex items-center justify-center gap-1.5 text-sm">
+                <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.035 9.608.391.082.922.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975 1.766-1.972 2.548-3.957 2.548-5.968z"/></svg>
+                <span>傳送至 LINE 由專人報價</span>
+              </button>
+            </div>
+
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 圖片放大預覽 Modal（僅放大檢視，無下載按鈕） -->
+  <div id="imageModal" class="fixed inset-0 bg-black/80 z-50 hidden items-center justify-center p-3" onclick="closeImageModal()">
+    <div class="relative max-w-md w-full bg-white rounded-2xl overflow-hidden shadow-xl" onclick="event.stopPropagation()">
+      <button type="button" onclick="closeImageModal()" class="absolute top-2.5 right-2.5 bg-black/60 text-white w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold hover:bg-black z-10">✕</button>
+      <img id="modalImg" src="" alt="款式預覽" class="w-full h-auto max-h-[75vh] object-contain bg-stone-100" />
+      <div class="p-3 bg-white flex items-center justify-between gap-2 border-t border-stone-200">
+        <div>
+          <div id="modalCaption" class="text-xs font-bold text-stone-800"></div>
+          <div id="modalSpec" class="text-[11px] text-stone-500"></div>
+        </div>
+        <button type="button" onclick="closeImageModal()" class="bg-stone-200 hover:bg-stone-300 text-stone-700 text-xs font-semibold px-3 py-1.5 rounded-lg shrink-0">
+          關閉
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 初始化靜態文字
+    const lineLink = document.getElementById("lineOaLink");
+    lineLink.innerText = CONFIG.lineOaId;
+    lineLink.href = `https://line.me/R/ti/p/${CONFIG.lineOaId}`;
+    document.getElementById("txtPickupAddress").innerText = CONFIG.booking.pickupAddress;
+    document.getElementById("txtPickupTimeRange").innerText = CONFIG.booking.pickupTimeRange;
+
+    // 初始化自取時段下拉選單
+    const timeSelect = document.getElementById("time");
+    CONFIG.booking.pickupTimes.forEach(t => {
+      const opt = document.createElement("option");
+      opt.value = t;
+      opt.textContent = t;
+      timeSelect.appendChild(opt);
+    });
+
+    let currentCategoryFilter = "all";
+    let selectedPrice = 0;
+    let selectedSpecTitle = "";
+
+    // 1. 動態渲染第 1 頁照片卡片
+    function renderPhotoGrid() {
+      const photoGrid = document.getElementById("photoGrid");
+      photoGrid.innerHTML = "";
+      
+      const filtered = currentCategoryFilter === "all" 
+        ? CONFIG.flowerPhotos 
+        : CONFIG.flowerPhotos.filter(item => item.category === currentCategoryFilter);
+
+      filtered.forEach((item) => {
+        const card = document.createElement("div");
+        card.id = `card-${item.id}`;
+        card.className = "border-2 border-stone-200 rounded-xl overflow-hidden bg-white transition flex flex-col cursor-pointer hover:border-[#574b90]/60";
+        card.onclick = function() {
+          const cb = document.getElementById(`cb-${item.id}`);
+          cb.checked = !cb.checked;
+          updateCardStyle(item.id);
+        };
+
+        const isChecked = document.getElementById(`cb-${item.id}`)?.checked || false;
+        if (isChecked) {
+          card.classList.add("border-[#574b90]", "ring-2", "ring-[#574b90]/30", "bg-[#FAF8F5]");
+        }
+
+        const isClearWrap = item.category === "clear";
+
+        card.innerHTML = `
+          <div class="relative aspect-[3/4] w-full bg-stone-100 overflow-hidden">
+            <img src="${item.file}" alt="${item.title}" loading="lazy" class="w-full h-full object-cover" />
+            <div class="absolute top-2 left-2 bg-white/95 backdrop-blur px-2 py-1 rounded-lg shadow flex items-center gap-1.5 border border-stone-200">
+              <input type="checkbox" id="cb-${item.id}" name="selectedFlowers" value="${item.id}" ${isChecked ? "checked" : ""} class="w-4 h-4 accent-[#574b90] rounded cursor-pointer" onclick="event.stopPropagation(); updateCardStyle('${item.id}');" />
+              <label for="cb-${item.id}" class="text-[11px] font-bold text-stone-800 cursor-pointer select-none" onclick="event.stopPropagation()">勾選此款</label>
+            </div>
+            ${isClearWrap ? `
+            <div class="absolute top-2 right-2 bg-amber-500/90 text-white text-[9.5px] font-bold px-1.5 py-0.5 rounded shadow backdrop-blur flex items-center gap-0.5">
+              <span>⚡️</span><span>當日可取</span>
+            </div>` : `
+            <div class="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-bold px-1.5 py-0.5 rounded backdrop-blur">
+              ${item.priceTag}
+            </div>`}
+            <div class="absolute bottom-1.5 right-1.5" onclick="event.stopPropagation()">
+              <button type="button" onclick="openImageModal('${item.file}', '${item.title}', '${item.spec} ｜ ${item.priceTag}')" class="bg-black/65 hover:bg-black text-white text-[10px] px-2 py-1 rounded-md">
+                🔍 放大
+              </button>
+            </div>
+          </div>
+          <div class="p-2 flex flex-col justify-between flex-1 bg-white">
+            <div>
+              <div class="text-xs font-bold text-stone-800 leading-snug line-clamp-1">${item.title}</div>
+              <div class="mt-1 text-[10px] text-stone-500 leading-tight">${item.spec}</div>
+            </div>
+          </div>
+        `;
+        photoGrid.appendChild(card);
+      });
+    }
+
+    renderPhotoGrid();
+
+    function filterCategory(catId) {
+      currentCategoryFilter = catId;
+      document.querySelectorAll(".cat-tab").forEach(tab => {
+        tab.className = "cat-tab px-3 py-1.5 rounded-full bg-stone-100 text-stone-600 hover:bg-stone-200 font-semibold shrink-0 transition";
+      });
+      const activeTab = document.getElementById(`tab-${catId}`);
+      if (activeTab) {
+        activeTab.className = "cat-tab px-3 py-1.5 rounded-full bg-[#574b90] text-white font-bold shrink-0 transition shadow-sm";
+      }
+      renderPhotoGrid();
+    }
+
+    function updateCardStyle(id) {
+      const cb = document.getElementById(`cb-${id}`);
+      const card = document.getElementById(`card-${id}`);
+      if (!card) return;
+      if (cb && cb.checked) {
+        card.classList.remove("border-stone-200");
+        card.classList.add("border-[#574b90]", "ring-2", "ring-[#574b90]/30", "bg-[#FAF8F5]");
+        document.getElementById("step1Error").classList.add("hidden");
+      } else {
+        card.classList.add("border-stone-200");
+        card.classList.remove("border-[#574b90]", "ring-2", "ring-[#574b90]/30", "bg-[#FAF8F5]");
+      }
+    }
+
+    function getSelectedFlowerItems() {
+      return CONFIG.flowerPhotos.filter(item => {
+        const el = document.getElementById(`cb-${item.id}`);
+        return el && el.checked;
+      });
+    }
+
+    // 2. 動態渲染第 2 頁的花材色系按鈕
+    const flowerColorGrid = document.getElementById("flowerColorGrid");
+    CONFIG.flowerColors.forEach((color, idx) => {
+      const label = document.createElement("label");
+      label.className = "color-chip flex flex-col items-center justify-center p-1.5 rounded-lg border border-stone-200 bg-white cursor-pointer hover:border-[#574b90] text-center transition";
+      const dotStyle = color.code.includes("gradient") 
+        ? `background: ${color.code};` 
+        : `background-color: ${color.code}; border: 1px solid ${color.border || "rgba(0,0,0,0.15)"};`;
+      label.innerHTML = `
+        <input type="checkbox" name="flowerColors" value="${color.name}" ${idx === 0 ? "checked" : ""} class="sr-only" onchange="onFlowerColorChange(this, '${color.name}')" />
+        <span class="w-4 h-4 rounded-full mb-1 shrink-0 shadow-inner" style="${dotStyle}"></span>
+        <span class="text-[10px] text-stone-700 leading-tight">${color.name}</span>
+      `;
+      flowerColorGrid.appendChild(label);
+    });
+
+    function onFlowerColorChange(cb, colorName) {
+      const noneCheckbox = document.querySelector('input[name="flowerColors"][value^="無指定"]');
+      if (colorName.startsWith("無指定")) {
+        if (cb.checked) {
+          document.querySelectorAll('input[name="flowerColors"]').forEach(el => {
+            if (!el.value.startsWith("無指定")) el.checked = false;
+          });
+        }
+      } else {
+        if (cb.checked && noneCheckbox) {
+          noneCheckbox.checked = false;
+        }
+        const anyChecked = Array.from(document.querySelectorAll('input[name="flowerColors"]')).some(el => el.checked);
+        if (!anyChecked && noneCheckbox) {
+          noneCheckbox.checked = true;
+        }
+      }
+      updateColorChipsStyle();
+    }
+
+    function updateColorChipsStyle() {
+      document.querySelectorAll('input[name="flowerColors"]').forEach(el => {
+        const parent = el.closest(".color-chip");
+        if (el.checked) {
+          parent.classList.add("border-[#574b90]", "bg-purple-50", "ring-1", "ring-[#574b90]");
+        } else {
+          parent.classList.remove("border-[#574b90]", "bg-purple-50", "ring-1", "ring-[#574b90]");
+        }
+      });
+    }
+
+    // 3. 動態渲染第 2 頁內襯紙選項
+    const tissueOptionsList = document.getElementById("tissueOptionsList");
+    CONFIG.tissues.forEach((tis, idx) => {
+      const label = document.createElement("label");
+      label.className = "flex items-center justify-center p-2 rounded-lg border border-stone-300 bg-white cursor-pointer hover:border-[#574b90] text-center font-medium text-xs transition";
+      label.innerHTML = `
+        <input type="radio" name="tissue" value="${tis.name}" data-fee="${tis.fee}" ${idx === 0 ? "checked" : ""} class="sr-only peer" onchange="onTissueChange()" />
+        <span class="w-full text-center py-1 rounded peer-checked:bg-[#574b90] peer-checked:text-white transition leading-tight">${tis.name}</span>
+      `;
+      tissueOptionsList.appendChild(label);
+    });
+
+    function onTissueChange() {
+      const sel = document.querySelector('input[name="tissue"]:checked');
+      const detailBox = document.getElementById("tissueDetailBox");
+      if (sel && sel.value !== "無襯紙 ($0)") {
+        detailBox.classList.remove("hidden");
+      } else {
+        detailBox.classList.add("hidden");
+      }
+      updateEstimatedPrice();
+    }
+
+    // 4. 動態渲染第 2 頁外包裝紙色系按鈕
+    const wrapColorGrid = document.getElementById("wrapColorGrid");
+    CONFIG.wraps.forEach((wrap, idx) => {
+      const label = document.createElement("label");
+      label.className = "flex items-center justify-center p-1.5 rounded-lg border border-stone-200 bg-white cursor-pointer hover:border-[#574b90] text-center text-xs";
+      label.innerHTML = `
+        <input type="radio" name="wrapColor" value="${wrap}" ${idx === 0 ? "checked" : ""} class="sr-only peer" />
+        <span class="w-full text-center py-1 rounded peer-checked:bg-[#574b90] peer-checked:text-white transition text-[11px] leading-tight">${wrap}</span>
+      `;
+      wrapColorGrid.appendChild(label);
+    });
+
+    // 5. 加購提袋與無須加購連動
+    function onBagAddonChange() {
+      const bagCb = document.getElementById("addonBagCheckbox");
+      const noAddon = document.getElementById("noAddonCheckbox");
+      if (bagCb.checked) {
+        noAddon.checked = false;
+      }
+      updateEstimatedPrice();
+    }
+
+    function onNoAddonChange() {
+      const noAddon = document.getElementById("noAddonCheckbox");
+      const bagCb = document.getElementById("addonBagCheckbox");
+      if (noAddon.checked) {
+        bagCb.checked = false;
+      }
+      updateEstimatedPrice();
+    }
+
+    // 動態根據選取花束調整第 2 頁規格控制項
+    function renderStep2Controls(selectedList) {
+      const container = document.getElementById("specControlContainer");
+      const coneHardRow = document.getElementById("coneHardRow");
+      const tissueSec = document.getElementById("tissueSection");
+      const wrapSec = document.getElementById("wrapSection");
+      
+      const first = selectedList[0];
+      const hasCone = selectedList.some(s => s.category === "cone");
+      const hasStripe = selectedList.some(s => s.category === "stripe");
+      const hasDelicate = selectedList.some(s => s.category === "delicate");
+
+      // 款式 10. 11. 12 甜筒專用：可加購 $50 硬紙款
+      if (hasCone) {
+        coneHardRow.classList.remove("hidden");
+      } else {
+        coneHardRow.classList.add("hidden");
+        document.getElementById("cbConeHard").checked = false;
+      }
+
+      // 襯紙與外包裝控制
+      if (hasCone || hasStripe) {
+        tissueSec.classList.add("opacity-50", "pointer-events-none");
+        wrapSec.classList.add("opacity-50", "pointer-events-none");
+        document.getElementById("tissueTip").innerText = "⚠️ 甜筒與條紋款式已包含專屬特色造型外包裝，無需另加襯紙與外包裝。";
+        document.getElementById("wrapTip").innerText = "⚠️ 此款式自帶特色花紙包裝。";
+      } else {
+        tissueSec.classList.remove("opacity-50", "pointer-events-none");
+        wrapSec.classList.remove("opacity-50", "pointer-events-none");
+        document.getElementById("tissueTip").innerText = "為透包或精緻花束增加層次感。可選純色襯紙或韓系立體網格襯紙。";
+        document.getElementById("wrapTip").innerText = "外層包裝紙顏色，若無需指定請選擇「無指定（由花藝師搭配）」。";
+      }
+
+      // 自動預選襯紙（如款式 8 粉色襯紙、款式 9 藍色襯紙）
+      if (first.autoTissue) {
+        const pureTissueRdo = document.querySelector('input[name="tissue"][value="純色襯紙 (+100)"]');
+        if (pureTissueRdo) {
+          pureTissueRdo.checked = true;
+          onTissueChange();
+          const detailInput = document.getElementById("tissueColorDetail");
+          if (detailInput) {
+            detailInput.value = first.autoTissue.includes("粉") ? "粉色襯紙" : "藍色襯紙";
+          }
+        }
+      }
+
+      // 渲染規格/金額選項按鈕
+      if (hasCone) {
+        container.innerHTML = `
+          <div class="text-[11px] font-semibold text-stone-700">甜筒尺寸選擇：</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setSpecPrice(500, '甜筒 S ($500)', this)" class="spec-btn active p-2 rounded-lg border border-[#574b90] bg-purple-50 text-center text-xs font-bold text-[#574b90]">
+              甜筒 S ($500)
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">約5~7支花材</span>
+            </button>
+            <button type="button" onclick="setSpecPrice(700, '甜筒 M ($700)', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]">
+              甜筒 M ($700)
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">約8~10支花材</span>
+            </button>
+            <button type="button" onclick="setSpecPrice(900, '甜筒 L ($900)', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]">
+              甜筒 L ($900)
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">約10~12支花材</span>
+            </button>
+          </div>
+        `;
+        selectedPrice = 500;
+        selectedSpecTitle = "甜筒 S ($500)";
+      } else if (hasStripe) {
+        container.innerHTML = `
+          <div class="text-[11px] font-semibold text-stone-700">條紋尺寸選擇（已含專屬提袋＋品牌小卡）：</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setSpecPrice(680, '條紋 S ($680，含提袋)', this)" class="spec-btn active p-2 rounded-lg border border-[#574b90] bg-purple-50 text-center text-xs font-bold text-[#574b90]">
+              條紋 S ($680)
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">含提袋+小卡</span>
+            </button>
+            <button type="button" onclick="setSpecPrice(880, '條紋 M ($880，含提袋)', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]">
+              條紋 M ($880)
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">含提袋+小卡</span>
+            </button>
+            <button type="button" onclick="setSpecPrice(1200, '條紋 L ($1200，含提袋)', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]">
+              條紋 L ($1,200)
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">含提袋+小卡</span>
+            </button>
+          </div>
+        `;
+        selectedPrice = 680;
+        selectedSpecTitle = "條紋 S ($680，含提袋)";
+      } else if (hasDelicate) {
+        container.innerHTML = `
+          <div class="text-[11px] font-semibold text-stone-700">精緻包裝預算選擇：</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="setSpecPrice(1280, '精緻花束 $1,280', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]">
+              $1,280
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">經典大方</span>
+            </button>
+            <button type="button" onclick="setSpecPrice(1500, '精緻花束 $1,500', this)" class="spec-btn active p-2 rounded-lg border border-[#574b90] bg-purple-50 text-center text-xs font-bold text-[#574b90]">
+              $1,500
+              <span class="block text-[9.5px] font-bold text-[#574b90] mt-0.5">🌟 熱門推薦</span>
+            </button>
+            <button type="button" onclick="setSpecPrice(1800, '精緻花束 $1,800', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]">
+              $1,800
+              <span class="block text-[9.5px] font-normal text-stone-500 mt-0.5">奢華飽滿</span>
+            </button>
+          </div>
+          <div class="pt-1">
+            <input type="number" id="customPriceInput" placeholder="或自訂預算金額（例如：2000、2500）" class="w-full border border-stone-300 rounded-lg p-2 bg-white text-xs outline-none focus:border-[#574b90]" oninput="onCustomPriceInput()" />
+          </div>
+        `;
+        selectedPrice = 1500;
+        selectedSpecTitle = "精緻花束 $1,500";
+      } else {
+        // 透包款 (款式 5, 6, 7, 8, 9)
+        container.innerHTML = `
+          <div class="text-[11px] font-semibold text-stone-700">透明包裝花束預算選擇（當日可購買）：</div>
+          <div class="grid grid-cols-4 gap-1.5 text-xs">
+            <button type="button" onclick="setSpecPrice(390, '韓系透包 $390', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center font-semibold text-stone-700 hover:border-[#574b90]">
+              $390
+            </button>
+            <button type="button" onclick="setSpecPrice(500, '韓系透包 $500', this)" class="spec-btn active p-2 rounded-lg border border-[#574b90] bg-purple-50 text-center font-bold text-[#574b90]">
+              $500
+            </button>
+            <button type="button" onclick="setSpecPrice(600, '韓系透包 $600', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center font-semibold text-stone-700 hover:border-[#574b90]">
+              $600
+            </button>
+            <button type="button" onclick="setSpecPrice(800, '韓系透包 $800', this)" class="spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center font-semibold text-stone-700 hover:border-[#574b90]">
+              $800
+            </button>
+          </div>
+          <div class="pt-1">
+            <input type="number" id="customPriceInput" placeholder="或自訂預算金額（例如：700、1000、1200）" class="w-full border border-stone-300 rounded-lg p-2 bg-white text-xs outline-none focus:border-[#574b90]" oninput="onCustomPriceInput()" />
+          </div>
+        `;
+        selectedPrice = 500;
+        selectedSpecTitle = "韓系透包 $500";
+      }
+
+      updateEstimatedPrice();
+    }
+
+    function setSpecPrice(pr, title, btn) {
+      selectedPrice = pr;
+      selectedSpecTitle = title;
+      const customInput = document.getElementById("customPriceInput");
+      if (customInput) customInput.value = "";
+      document.querySelectorAll(".spec-btn").forEach(b => {
+        b.className = "spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]";
+      });
+      if (btn) {
+        btn.className = "spec-btn active p-2 rounded-lg border border-[#574b90] bg-purple-50 text-center text-xs font-bold text-[#574b90]";
+      }
+      updateEstimatedPrice();
+    }
+
+    function onCustomPriceInput() {
+      const customInput = document.getElementById("customPriceInput");
+      const v = parseFloat(customInput.value);
+      if (!isNaN(v) && v > 0) {
+        selectedPrice = v;
+        selectedSpecTitle = `自訂預算 $${v.toLocaleString('zh-TW')}`;
+        document.querySelectorAll(".spec-btn").forEach(b => {
+          b.className = "spec-btn p-2 rounded-lg border border-stone-300 bg-white text-center text-xs font-semibold text-stone-700 hover:border-[#574b90]";
+        });
+      }
+      updateEstimatedPrice();
+    }
+
+    function updateEstimatedPrice() {
+      let total = selectedPrice || 0;
+
+      // 款式 10. 11. 12 甜筒專用紙加購
+      const cbHard = document.getElementById("cbConeHard");
+      if (cbHard && cbHard.checked) {
+        total += 50;
+      }
+
+      // 襯紙加價
+      const tissueEl = document.querySelector('input[name="tissue"]:checked');
+      if (tissueEl) {
+        const fee = parseFloat(tissueEl.dataset.fee) || 0;
+        total += fee;
+      }
+
+      // 加購提袋
+      const bagCb = document.getElementById("addonBagCheckbox");
+      if (bagCb && bagCb.checked && !bagCb.disabled) {
+        total += 40;
+      }
+
+      const disp = document.getElementById("estimatedTotalDisplay");
+      if (disp) {
+        disp.innerText = `$${total.toLocaleString('zh-TW')}`;
+      }
+      const badge = document.getElementById("priceBadgePreview");
+      if (badge) {
+        badge.innerText = selectedSpecTitle || `$${total}`;
+      }
+    }
+
+    // 日曆配置與動態更新（透明包裝花束支援當日取貨，其他款式最快明日）
+    let datePickerInstance = null;
+    const formatYMD = (d) => {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    };
+
+    function updateDatePickerForSelection() {
+      const selected = getSelectedFlowerItems();
+      const isAllClear = selected.length > 0 && selected.every(s => s.category === "clear");
+      const hasStripe = selected.some(s => s.category === "stripe");
+      
+      const now = new Date();
+      let minNoticeDays = isAllClear ? CONFIG.booking.minDaysNoticeClear : CONFIG.booking.minDaysNoticeGeneral;
+      
+      const minBookingDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + minNoticeDays);
+      const maxBookingDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + CONFIG.booking.maxDaysAhead);
+
+      const noticeTip = document.getElementById("pickupNoticeTip");
+      const sameDayHelp = document.getElementById("sameDayHelpBanner");
+      if (isAllClear) {
+        noticeTip.innerHTML = `<span class="text-green-700 font-bold">⚡️ 支援「當日取貨」（週一公休）</span>`;
+        if (sameDayHelp) sameDayHelp.classList.add("hidden");
+      } else {
+        noticeTip.innerHTML = `<span class="text-amber-800 font-medium">最快明日可取（週一公休）</span>`;
+        if (sameDayHelp) sameDayHelp.classList.remove("hidden");
+      }
+
+      // 條紋花束自動提袋提示
+      const stripeNotice = document.getElementById("stripeBagNotice");
+      const bagCb = document.getElementById("addonBagCheckbox");
+      if (hasStripe) {
+        if (stripeNotice) stripeNotice.classList.remove("hidden");
+        if (bagCb) {
+          bagCb.checked = false;
+          bagCb.disabled = true;
+          document.getElementById("bagAddonLabel").classList.add("opacity-50", "pointer-events-none");
+        }
+      } else {
+        if (stripeNotice) stripeNotice.classList.add("hidden");
+        if (bagCb) {
+          bagCb.disabled = false;
+          document.getElementById("bagAddonLabel").classList.remove("opacity-50", "pointer-events-none");
+        }
+      }
+
+      if (datePickerInstance) {
+        datePickerInstance.set("minDate", formatYMD(minBookingDate));
+        datePickerInstance.set("maxDate", formatYMD(maxBookingDate));
+      } else {
+        datePickerInstance = flatpickr("#date", {
+          locale: {
+            firstDayOfWeek: 0,
+            weekdays: { shorthand: ["日", "一", "二", "三", "四", "五", "六"], longhand: ["週日", "週一", "週二", "週三", "週四", "週五", "週六"] },
+            months: { shorthand: ["1月", "2月", "3月", "4月", "5月", "6月", "7月", "8月", "9月", "10月", "11月", "12月"], longhand: ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"] }
+          },
+          minDate: formatYMD(minBookingDate),
+          maxDate: formatYMD(maxBookingDate),
+          dateFormat: "Y-m-d",
+          disable: [
+            function(date) {
+              if (date.getDay() === CONFIG.booking.weeklyClosedDay) return true;
+              const dateStr = formatYMD(date);
+              if (CONFIG.booking.closedDates.includes(dateStr)) return true;
+              return false;
+            }
+          ]
+        });
+      }
+
+      updateEstimatedPrice();
+    }
+
+    // 步驟切換 (1 / 2 / 3)
+    function goToStep(stepNumber) {
+      if (stepNumber >= 2) {
+        const selected = getSelectedFlowerItems();
+        if (selected.length === 0) {
+          document.querySelectorAll(".step-section").forEach(el => el.classList.remove("active"));
+          document.getElementById("step-1").classList.add("active");
+          const err = document.getElementById("step1Error");
+          err.classList.remove("hidden");
+          err.scrollIntoView({ behavior: "smooth", block: "center" });
+          return;
+        }
+
+        // 渲染第 2 頁已選預覽
+        const previewContainer = document.getElementById("selectedPreviewList");
+        previewContainer.innerHTML = selected.map(item => `
+          <div class="flex items-center gap-2 bg-white border border-stone-300 rounded-lg p-1.5 pr-2.5 shadow-sm">
+            <img src="${item.file}" alt="${item.title}" class="w-10 h-12 object-cover rounded" />
+            <div>
+              <div class="text-xs font-bold text-stone-800">${item.title}</div>
+              <div class="text-[10px] text-stone-500">${item.spec}</div>
+            </div>
+          </div>
+        `).join("");
+
+        const multiNote = document.getElementById("multiFlowerNote");
+        if (multiNote) {
+          if (selected.length > 1) {
+            multiNote.classList.remove("hidden");
+            multiNote.innerText = `💡 您共勾選了 ${selected.length} 款花束參考，下方色系與規格將統一套用。如有個別款式不同需求，請在下方備註說明。`;
+          } else {
+            multiNote.classList.add("hidden");
+          }
+        }
+
+        renderStep2Controls(selected);
+      }
+
+      if (stepNumber === 3) {
+        updateDatePickerForSelection();
+      }
+
+      document.querySelectorAll(".step-section").forEach(el => el.classList.remove("active"));
+      document.getElementById(`step-${stepNumber}`).classList.add("active");
+
+      [1, 2, 3].forEach(n => {
+        const ind = document.getElementById(`ind-${n}`);
+        if (n === stepNumber) {
+          ind.className = "py-1.5 px-1 rounded-lg bg-[#574b90] text-white text-[11px] font-bold transition shadow-sm";
+        } else if (n < stepNumber) {
+          ind.className = "py-1.5 px-1 rounded-lg bg-purple-100 text-[#574b90] text-[11px] font-bold transition cursor-pointer";
+          ind.onclick = () => goToStep(n);
+        } else {
+          ind.className = "py-1.5 px-1 rounded-lg bg-stone-100 text-stone-500 text-[11px] font-semibold transition";
+          ind.onclick = null;
+        }
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    // Modal 檢視圖片
+    function openImageModal(src, title, spec) {
+      const modal = document.getElementById("imageModal");
+      document.getElementById("modalImg").src = src;
+      document.getElementById("modalCaption").innerText = title;
+      document.getElementById("modalSpec").innerText = spec;
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeImageModal() {
+      const modal = document.getElementById("imageModal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    function resetToForm() {
+      document.getElementById("successOverlay").classList.add("hidden");
+      document.getElementById("stepIndicator").classList.remove("hidden");
+      document.getElementById("flowerOrderForm").classList.remove("hidden");
+      const submitBtn = document.getElementById("submitBtn");
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = `
+          <svg class="w-4 h-4 fill-current shrink-0" viewBox="0 0 24 24"><path d="M24 10.304c0-5.369-5.383-9.738-12-9.738-6.616 0-12 4.369-12 9.738 0 4.814 4.269 8.846 10.035 9.608.391.082.922.258 1.058.59.12.301.079.766.038 1.08l-.164 1.02c-.045.301-.24 1.186 1.049.645 1.291-.539 6.916-4.078 9.436-6.975 1.766-1.972 2.548-3.957 2.548-5.968z"/></svg>
+          <span>傳送至 LINE 由專人報價</span>
+        `;
+      }
+    }
+
+    // 初始載入日曆
+    updateDatePickerForSelection();
+
+    let lastGeneratedMessage = "";
+
+    // 複製明細
+    document.getElementById("copyOrderBtn").addEventListener("click", function() {
+      if (!lastGeneratedMessage) return;
+      navigator.clipboard.writeText(lastGeneratedMessage).then(() => {
+        const btn = document.getElementById("copyOrderBtn");
+        btn.innerText = "✅ 已複製花束訂單明細！請直接至 LINE 貼上傳送";
+        setTimeout(() => {
+          btn.innerText = "📋 若未自動帶入文字，點此複製明細貼上至 LINE";
+        }, 3000);
+      });
+    });
+
+    // 表單送出
+    document.getElementById("flowerOrderForm").addEventListener("submit", function(e) {
+      e.preventDefault();
+
+      const errEl = document.getElementById("step3Error");
+      errEl.classList.add("hidden");
+
+      const dateVal = document.getElementById("date").value.trim();
+      const timeVal = document.getElementById("time").value.trim();
+      const lineNameVal = document.getElementById("lineName").value.trim();
+      const nameVal = document.getElementById("name").value.trim();
+      const phoneVal = document.getElementById("phone").value.trim();
+      const pickupOk = document.getElementById("pickupConfirm").checked;
+      const noticeOk = document.getElementById("noticeConfirm").checked;
+
+      // 1. 必填欄位檢查
+      if (!dateVal || !timeVal || !lineNameVal || !nameVal || !phoneVal) {
+        errEl.innerText = "⚠️ 請完整填寫取貨日期、自取時段與訂購人聯絡資料！";
+        errEl.classList.remove("hidden");
+        errEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      // 2. 手機號碼格式檢查（支援自動清理 +886、空格與橫線，確保 09 開頭 10 碼）
+      let cleanPhone = phoneVal.replace(/[\s-]/g, "");
+      if (cleanPhone.startsWith("+886")) {
+        cleanPhone = "0" + cleanPhone.slice(4);
+      } else if (cleanPhone.startsWith("886")) {
+        cleanPhone = "0" + cleanPhone.slice(3);
+      }
+
+      if (!/^09\d{8}$/.test(cleanPhone)) {
+        errEl.innerText = "⚠️ 請填寫正確的手機號碼（格式如：0912345678）！";
+        errEl.classList.remove("hidden");
+        document.getElementById("phone").focus();
+        errEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      // 3. 注意事項與領取事項確認檢查
+      if (!pickupOk || !noticeOk) {
+        errEl.innerText = "⚠️ 請勾選確認「領取事項」與「注意事項」後再送出！";
+        errEl.classList.remove("hidden");
+        errEl.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const selectedList = getSelectedFlowerItems();
+      if (selectedList.length === 0) {
+        goToStep(1);
+        return;
+      }
+
+      const selectedPhotos = selectedList.map(p => `・${p.title}`).join("\n");
+      
+      // 收集花材色系
+      const chosenColors = Array.from(document.querySelectorAll('input[name="flowerColors"]:checked')).map(el => el.value);
+      const colorText = chosenColors.length > 0 ? chosenColors.join("＋") : "無指定（由花藝師搭配）";
+
+      // 襯紙與硬紙
+      const tissueEl = document.querySelector('input[name="tissue"]:checked');
+      const tissueVal = tissueEl ? tissueEl.value : "無襯紙 ($0)";
+      const tissueDetail = document.getElementById("tissueColorDetail").value.trim();
+      const fullTissueText = tissueDetail ? `${tissueVal} (${tissueDetail})` : tissueVal;
+
+      const cbHard = document.getElementById("cbConeHard");
+      const isHardCone = cbHard && cbHard.checked;
+
+      // 外包裝
+      const wrapColor = document.querySelector('input[name="wrapColor"]:checked')?.value || "無指定（由花藝師搭配）";
+
+      // 特殊備註（已移除代寫小卡）
+      const flowerNote = document.getElementById("flowerNote").value.trim() || "無特殊忌用花材";
+
+      // 加購項目（僅提袋）
+      const bagCb = document.getElementById("addonBagCheckbox");
+      const hasStripe = selectedList.some(s => s.category === "stripe");
+      let addonsText = "無加購提袋";
+      if (hasStripe) {
+        addonsText = "已內含專屬提袋";
+      } else if (bagCb && bagCb.checked) {
+        addonsText = "🛍️ 花束專屬提袋 $40/個";
+      }
+
+      // 規格說明
+      let specSummary = selectedSpecTitle || `$${selectedPrice}`;
+      if (isHardCone) specSummary += " ＋ 加購$50硬紙款";
+
+      const estTotalText = document.getElementById("estimatedTotalDisplay")?.innerText || `$${selectedPrice}`;
+
+      const message = 
+`🌸【WUYI 鮮花門市預訂詢價】
+參考款式（共${selectedList.length}款）：
+${selectedPhotos}
+規格預算：${specSummary}
+花材色系：${colorText}
+內襯紙：${fullTissueText}
+外包裝：${wrapColor}
+需求備註：${flowerNote}
+加購項目：${addonsText}
+預估總額：約 ${estTotalText}（實際由客服專人報價）
+取貨時間：${dateVal} ${timeVal}
+門市地址：${CONFIG.booking.pickupAddress}
+訂購姓名：${nameVal}（LINE: ${lineNameVal}） 電話：${cleanPhone}
+✅ 已確認門市自取與花禮預訂須知，請專人為我報價！`;
+
+      lastGeneratedMessage = message;
+
+      const encodedId = encodeURIComponent(CONFIG.lineOaId);
+      const encodedMsg = encodeURIComponent(message);
+      const lineUrl = `https://line.me/R/oaMessage/${encodedId}/?${encodedMsg}`;
+
+      const submitBtn = document.getElementById("submitBtn");
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = `<span>處理中，正在開啟 LINE...</span>`;
+      }
+
+      document.getElementById("flowerOrderForm").classList.add("hidden");
+      document.getElementById("stepIndicator").classList.add("hidden");
+      const overlay = document.getElementById("successOverlay");
+      overlay.classList.remove("hidden");
+      document.getElementById("lineManualBtn").href = lineUrl;
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.location.href = lineUrl;
+    });
+  </script>
+</body>
+</html>
