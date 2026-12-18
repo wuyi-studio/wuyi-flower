@@ -10,7 +10,7 @@
 
 const CONFIG = {
   // 1. 官方 LINE 帳號 ID (傳送訊息與加入好友專用)
-  lineOaId: "@230fpemy",
+  lineOaId: "@wuyi.tn",
 
   // 2. 門市資訊與取貨預訂設定
   booking: {
